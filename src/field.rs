@@ -83,6 +83,8 @@ impl RenderOnce for TextField {
                 row.cursor_text()
                     .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                         focus.focus(window, cx);
+                        window.prevent_default();
+                        cx.stop_propagation();
                     })
             })
             .when_some(self.leading, |row, name| {
@@ -168,6 +170,8 @@ impl RenderOnce for TextArea {
                 d.cursor_text()
                     .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                         focus.focus(window, cx);
+                        window.prevent_default();
+                        cx.stop_propagation();
                     })
             })
             .child(Textarea::new(&self.state))

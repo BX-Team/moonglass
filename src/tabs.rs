@@ -19,6 +19,7 @@ pub struct Tabs {
     labels: Vec<SharedString>,
     selected: usize,
     fill: bool,
+    counts: Vec<SharedString>,
     on_select: OnSelect,
 }
 
@@ -34,6 +35,7 @@ impl Tabs {
             labels,
             selected,
             fill: false,
+            counts: Vec::new(),
             on_select: Rc::new(on_select),
         }
     }
@@ -43,12 +45,20 @@ impl Tabs {
         self.fill = true;
         self
     }
+
+    /// A small muted number after each label, in label order; an empty one shows nothing.
+    pub fn counts(mut self, counts: Vec<SharedString>) -> Self {
+        self.counts = counts;
+        self
+    }
 }
 
 impl RenderOnce for Tabs {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = cx.theme().colors;
         let key = format!("tabs:{}", self.id);
+        let mono = cx.theme().mono.clone();
+        let mut counts = self.counts.into_iter();
         let tabs: Vec<AnyElement> = self
             .labels
             .into_iter()
@@ -56,6 +66,7 @@ impl RenderOnce for Tabs {
             .map(|(i, label)| {
                 let on = i == self.selected;
                 let f = self.on_select.clone();
+                let count = counts.next().filter(|n| !n.is_empty());
                 let hover =
                     motion::hover(SharedString::from(format!("{key}:{i}:hover")), window, cx);
                 let fg = motion::animate(
@@ -80,10 +91,38 @@ impl RenderOnce for Tabs {
                     .when(self.fill, |b| b.flex_1().justify_center())
                     .rounded(px(6.))
                     .cursor_pointer()
+                    .gap(px(6.))
                     .text_color(fg)
-                    .when(on, |b| b.font_weight(FontWeight::SEMIBOLD))
                     .on_click(move |_, window, cx| f(i, window, cx))
-                    .child(label)
+                    // The bold copy keeps its width, so picking a tab never moves the others.
+                    .child(
+                        div()
+                            .relative()
+                            .child(
+                                div()
+                                    .invisible()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(label.clone()),
+                            )
+                            .child(
+                                div()
+                                    .absolute()
+                                    .inset_0()
+                                    .flex()
+                                    .justify_center()
+                                    .when(on, |d| d.font_weight(FontWeight::SEMIBOLD))
+                                    .child(label),
+                            ),
+                    )
+                    .when_some(count, |b, n| {
+                        b.child(
+                            div()
+                                .font_family(mono.clone())
+                                .text_size(px(11.))
+                                .text_color(c.muted)
+                                .child(n),
+                        )
+                    })
                     .into_any_element()
             })
             .collect();

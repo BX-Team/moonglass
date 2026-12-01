@@ -38,6 +38,7 @@ pub struct Dropdown {
     placeholder: SharedString,
     width: Pixels,
     search: Option<Entity<InputState>>,
+    disabled: bool,
     on_select: OnSelect,
 }
 
@@ -55,6 +56,7 @@ impl Dropdown {
             placeholder: SharedString::default(),
             width: px(200.),
             search: None,
+            disabled: false,
             on_select: Rc::new(on_select),
         }
     }
@@ -66,6 +68,12 @@ impl Dropdown {
 
     pub fn placeholder(mut self, text: impl Into<SharedString>) -> Self {
         self.placeholder = text.into();
+        self
+    }
+
+    /// Shows the trigger greyed out and keeps the list shut.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
         self
     }
 
@@ -88,6 +96,7 @@ impl RenderOnce for Dropdown {
         let width = self.width;
         let trigger = Button::new((self.id.clone(), "trigger"))
             .outline()
+            .disabled(self.disabled)
             .w(width)
             .justify_between()
             .child(
@@ -104,6 +113,9 @@ impl RenderOnce for Dropdown {
         let search = self.search;
         let on_select = self.on_select;
         let list_id = self.id.clone();
+        if self.disabled {
+            return trigger.into_any_element();
+        }
         Popover::new(self.id)
             .anchor(Anchor::TopLeft)
             .offset(px(4.))
@@ -182,6 +194,7 @@ impl RenderOnce for Dropdown {
                     );
                 motion::enter("menu-in", list, -6., window, cx)
             })
+            .into_any_element()
     }
 }
 

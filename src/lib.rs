@@ -1,5 +1,6 @@
 mod assets;
 mod button;
+mod checkbox;
 mod chip;
 pub mod chrome;
 pub mod code;
@@ -29,6 +30,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub use assets::Assets;
 pub use button::{Button, ButtonSize};
+pub use checkbox::Checkbox;
 pub use chip::{Tone, chip, meter};
 pub use chrome::TitleBar;
 pub use context_menu::{ContextMenu, context_menu};

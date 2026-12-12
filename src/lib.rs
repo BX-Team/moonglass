@@ -47,10 +47,12 @@ pub use theme::{ActiveTheme, Palette, ThemeMode};
 
 pub use gpui_base::{h_flex, v_flex};
 
+use std::{cell::RefCell, rc::Rc};
+
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Axis, Context, Div, Entity, FontWeight, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement, Styled, Window, WindowOptions, div, px, relative,
+    StatefulInteractiveElement, Styled, Task, Window, WindowOptions, div, px, relative,
 };
 use gpui_base::{Scrollbar, ScrollbarHandle};
 
@@ -68,19 +70,29 @@ pub fn init(cx: &mut App) {
 }
 
 /// Opens a window with GPUI Base's root around the view `build` returns, and gives back both.
+/// Dropping the task before it finishes cancels the window.
 pub fn open_window<V: Render>(
     options: WindowOptions,
     cx: &mut App,
-    build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
-) -> gpui::Result<(AnyWindowHandle, Entity<V>)> {
-    let mut built = None;
-    let window = cx.open_window(options, |window, cx| {
-        let view = build(window, cx);
-        built = Some(view.clone());
-        cx.new(|cx| gpui_base::Root::new(view, window, cx))
-    })?;
-    let view = built.expect("open_window ran its build closure");
-    Ok((window.into(), view))
+    build: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
+) -> Task<gpui::Result<(AnyWindowHandle, Entity<V>)>> {
+    let built = Rc::new(RefCell::new(None));
+    let window = cx.open_window(options, {
+        let built = built.clone();
+        move |window, cx| {
+            let view = build(window, cx);
+            *built.borrow_mut() = Some(view.clone());
+            cx.new(|cx| gpui_base::Root::new(view, window, cx))
+        }
+    });
+    cx.spawn(async move |_| {
+        let window = window.await?;
+        let view = built
+            .borrow_mut()
+            .take()
+            .expect("open_window ran its build closure");
+        Ok((window.into(), view))
+    })
 }
 
 /// The few words the components show on their own, in the app's language.

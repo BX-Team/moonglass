@@ -34,7 +34,8 @@ moonglass::application()
             ..moonglass::chrome::window_options()
         };
         // The root view calls `moonglass::theme::tick(window, cx)` first thing in `render`.
-        moonglass::open_window(options, cx, |window, cx| MyApp::view(window, cx)).unwrap();
+        moonglass::open_window(options, cx, |window, cx| MyApp::view(window, cx))
+            .detach_and_log_err(cx);
     });
 ```
 

@@ -14,7 +14,7 @@ include = ["src/**", "assets/**", "examples/**", "README.md", "LICENSE"]
 
 [dependencies]
 gpui = { package = "gpui-pre", version = "=0.3.16" }
-gpui-base = "0.13.0"
+gpui-base = "1.0.0"
 tracing = "0.1"
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]

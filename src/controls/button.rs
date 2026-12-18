@@ -6,8 +6,8 @@ use gpui::{
 };
 use gpui_base::{Selectable, StyledExt as _};
 
-use super::{IconName, W_HEAVY, icon, motion, tooltip};
 use crate::theme::{ActiveTheme as _, radius, text};
+use crate::{IconName, W_HEAVY, icon, motion, tooltip};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ButtonSize {

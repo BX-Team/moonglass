@@ -6,8 +6,8 @@ use gpui::{
 use gpui_base::StyledExt as _;
 use gpui_base::input::{Input, InputState, Textarea, TextareaState};
 
-use super::{Button, ButtonSize, IconName, h_flex, icon, motion};
 use crate::theme::{ActiveTheme as _, radius, text};
+use crate::{Button, ButtonSize, IconName, h_flex, icon, motion};
 
 fn border_color(invalid: bool, focused: bool, cx: &App) -> Hsla {
     let c = cx.theme().colors;

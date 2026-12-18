@@ -7,8 +7,8 @@ use gpui::{
 };
 use gpui_base::CheckboxState;
 
-use super::{IconName, h_flex, icon, motion};
 use crate::theme::{ActiveTheme as _, radius};
+use crate::{IconName, h_flex, icon, motion};
 
 type Handler = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 

@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use gpui::{App, ClipboardItem, Context, EntityId, Global, SharedString};
 
-use super::{Button, IconName};
+use crate::{Button, IconName};
 
 pub const COPIED: Duration = Duration::from_secs(2);
 

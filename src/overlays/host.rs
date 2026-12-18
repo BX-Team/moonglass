@@ -4,8 +4,8 @@ use gpui::{
 };
 use gpui_base::{Root, RootPlugin};
 
-use crate::context_menu::OpenMenu;
-use crate::dialog::OpenDialog;
+use super::context_menu::OpenMenu;
+use super::dialog::OpenDialog;
 
 /// The window's layer for the dialog and the context menu, mounted by GPUI Base's root.
 pub(crate) struct Overlays {

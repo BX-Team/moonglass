@@ -4,8 +4,8 @@ use gpui::{
     Window, div, px, relative,
 };
 
-use super::{W_SEMIBOLD, h_flex, v_flex};
 use crate::theme::{ActiveTheme as _, radius, text};
+use crate::{W_SEMIBOLD, h_flex, v_flex};
 
 /// A bordered card on the panel color whose rows are split by hairlines.
 #[derive(IntoElement, Default)]

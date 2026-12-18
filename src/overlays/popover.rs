@@ -4,8 +4,8 @@ use gpui::{
 };
 use gpui_base::{PopoverState, Selectable, StyledExt as _};
 
-use super::{UiText as _, motion, v_flex};
 use crate::theme::{ActiveTheme as _, Elevation, radius};
+use crate::{UiText as _, motion, v_flex};
 
 /// The raised card that menus and popovers draw their content on.
 pub(crate) fn card(cx: &App) -> Div {

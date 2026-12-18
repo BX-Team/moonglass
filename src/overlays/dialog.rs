@@ -6,8 +6,9 @@ use gpui::{
 };
 use gpui_base::DialogPopup;
 
-use super::{UiText as _, motion, overlay};
+use super::host;
 use crate::theme::{ActiveTheme as _, Elevation, radius};
+use crate::{UiText as _, motion};
 
 type Content = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 type OnClose = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -56,7 +57,7 @@ impl Dialog {
 
     /// Opens the dialog and focuses it; focus one of its fields after this, not before.
     pub fn open(self, window: &mut Window, cx: &mut App) {
-        let overlays = overlay::of(window, cx);
+        let overlays = host::of(window, cx);
         let replaced = overlays.update(cx, |o, _| o.dialog.take());
         let focus = cx.focus_handle();
         let previous = match replaced {
@@ -85,7 +86,7 @@ impl Dialog {
 
 /// Whether the window shows a dialog that is not already closing.
 pub fn is_open(window: &Window, cx: &App) -> bool {
-    let overlays = overlay::of(window, cx);
+    let overlays = host::of(window, cx);
     overlays
         .read(cx)
         .dialog
@@ -94,7 +95,7 @@ pub fn is_open(window: &Window, cx: &App) -> bool {
 }
 
 pub fn close(window: &mut Window, cx: &mut App) {
-    let overlays = overlay::of(window, cx);
+    let overlays = host::of(window, cx);
     let closing = overlays.update(cx, |o, cx| {
         let open = o.dialog.as_mut().filter(|d| !d.closing)?;
         open.closing = true;
@@ -104,7 +105,7 @@ pub fn close(window: &mut Window, cx: &mut App) {
     let Some(closing) = closing else {
         return;
     };
-    overlay::restore_focus(&closing.focus, closing.previous.clone(), window, cx);
+    host::restore_focus(&closing.focus, closing.previous.clone(), window, cx);
     closing.announce_close(window, cx);
     let serial = closing.serial;
     overlays.update(cx, |o, cx| {

@@ -11,7 +11,7 @@ use gpui::{
 use gpui_base::slider::SliderState;
 use gpui_base::{SliderIndicator, SliderTrack, StyledExt as _};
 
-use super::motion;
+use crate::motion;
 use crate::theme::{ActiveTheme as _, radius};
 
 /// A bar dragged, clicked or stepped with the arrow keys to pick a number or a range.

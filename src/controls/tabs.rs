@@ -6,8 +6,8 @@ use gpui::{
     ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div, px, relative,
 };
 
-use super::{h_flex, motion};
 use crate::theme::{ActiveTheme as _, radius, text};
+use crate::{h_flex, motion};
 
 type OnSelect = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 

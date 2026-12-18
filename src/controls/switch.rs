@@ -6,8 +6,8 @@ use gpui::{
     SharedString, Styled as _, Window, div, px,
 };
 
-use super::{h_flex, motion};
 use crate::theme::ActiveTheme as _;
+use crate::{h_flex, motion};
 
 type Handler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 

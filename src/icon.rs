@@ -66,8 +66,8 @@ pub enum IconName {
 }
 
 impl IconName {
-    #[cfg(test)]
-    pub(crate) const ALL: [IconName; 58] = [
+    /// Every built-in icon, in alphabetical order.
+    pub const ALL: &'static [IconName] = &[
         IconName::Activity,
         IconName::Alert,
         IconName::ArrowDown,

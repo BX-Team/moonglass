@@ -39,6 +39,13 @@ moonglass::application()
     });
 ```
 
+To see every component in every theme, run the gallery; a page name opens it there:
+
+```bash
+nix develop --command cargo run --example gallery
+nix develop --command cargo run --example gallery -- icons
+```
+
 An app with its own assets chains them: try its own source, then `moonglass::Assets`.
 
 ## Versions

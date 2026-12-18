@@ -7,12 +7,12 @@ use gpui_base::StyledExt as _;
 use gpui_base::input::{Input, InputState, Textarea, TextareaState};
 
 use super::{Button, ButtonSize, IconName, h_flex, icon, motion};
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, radius, text};
 
 fn border_color(invalid: bool, focused: bool, cx: &App) -> Hsla {
     let c = cx.theme().colors;
     match (invalid, focused) {
-        (true, _) => crate::theme::danger(),
+        (true, _) => c.danger,
         (false, true) => c.accent,
         _ => c.border,
     }
@@ -90,7 +90,7 @@ impl RenderOnce for TextField {
             .h(px(30.))
             .px(px(10.))
             .gap(px(8.))
-            .rounded(px(6.))
+            .rounded(radius::SM)
             .border_1()
             .border_color(border)
             .bg(c.bg)
@@ -182,13 +182,13 @@ impl RenderOnce for TextArea {
             .w_full()
             .px(px(10.))
             .py(px(6.))
-            .rounded(px(6.))
+            .rounded(radius::SM)
             .border_1()
             .border_color(border)
             .bg(c.bg)
             .text_color(c.text)
             .font_family(mono)
-            .text_size(px(12.))
+            .text_size(text::SMALL)
             .line_height(px(18.))
             .when(disabled, |d| d.opacity(0.5))
             .when(!disabled, |d| {

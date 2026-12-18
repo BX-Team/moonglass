@@ -1,13 +1,16 @@
 use gpui::{
-    AnyElement, Context, Entity, Hsla, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Render, SharedString, Styled as _, Window, div, px, relative,
+    Anchor, AnyElement, App, Context, Entity, Hsla, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, Styled as _, Window, div, px, relative,
 };
 use moonglass::base::Selectable as _;
-use moonglass::toast::{self, ToastKind};
+use moonglass::base::slider::SliderState;
+use moonglass::theme::{radius, text};
+use moonglass::toast::{self, Toast, ToastKind};
 use moonglass::{
-    ActionMenu, ActiveTheme as _, Button, ButtonSize, Checkbox, Dropdown, IconName, MenuEntry,
-    MenuItem, Section, Switch, Tabs, TextArea, TextField, ThemeMode, Tone, chip, h_flex, icon,
-    meter, motion, setting_block, setting_row, theme, v_flex,
+    ActionMenu, ActiveTheme as _, Button, ButtonSize, Checkbox, Dialog, Dropdown, IconName,
+    MenuEntry, MenuItem, Popover, Section, Slider, Switch, Tabs, TextArea, TextField, ThemeMode,
+    Tone, chip, context_menu, dialog, h_flex, icon, meter, motion, setting_block, setting_row,
+    v_flex,
 };
 
 use crate::{Gallery, Page};
@@ -76,7 +79,7 @@ impl Gallery {
             ("on_accent", c.on_accent),
             ("ok", c.ok),
             ("warn", c.warn),
-            ("danger()", theme::danger()),
+            ("danger", c.danger),
         ]
         .map(|(name, color)| swatch(name, color, cx))
         .into();
@@ -111,7 +114,7 @@ impl Gallery {
                     .flex_col()
                     .items_start()
                     .justify_between()
-                    .rounded(px(10.))
+                    .rounded(radius::LG)
                     .border_1()
                     .border_color(if on { accent } else { p.border })
                     .bg(p.bg)
@@ -237,7 +240,7 @@ impl Gallery {
         let gallery = cx.entity();
         let set_on = {
             let gallery = gallery.clone();
-            move |on: bool, _: &mut Window, cx: &mut gpui::App| {
+            move |on: bool, _: &mut Window, cx: &mut App| {
                 gallery.update(cx, |this, cx| {
                     this.on = on;
                     cx.notify();
@@ -280,6 +283,15 @@ impl Gallery {
                 },
             )
         };
+        let slider = |state: &Entity<SliderState>, name: &'static str| {
+            let value = state.read(cx).value().to_string();
+            h_flex()
+                .gap(px(12.))
+                .child(div().text_color(cx.theme().colors.muted).child(value))
+                .child(Slider::new(state).accessible(name).w(px(220.)))
+        };
+        let volume = slider(&self.volume, "Volume");
+        let range = slider(&self.range, "Hours");
         Section::new()
             .row(setting_row(
                 "Switch",
@@ -336,6 +348,13 @@ impl Gallery {
                 tabs("tabs-fill").fill(),
                 cx,
             ))
+            .row(setting_row(
+                "Slider",
+                Some("Dragged, clicked or moved with the arrow keys.".into()),
+                volume,
+                cx,
+            ))
+            .row(setting_row("Range slider", None, range, cx))
             .row(setting_row("Dropdown", None, dropdown("dropdown"), cx))
             .row(setting_row(
                 "Searchable dropdown",
@@ -354,7 +373,7 @@ impl Gallery {
                 Some("Closed by Escape, the backdrop or its buttons.".into()),
                 Button::new("open-dialog")
                     .label("Open dialog")
-                    .on_click(cx.listener(|this, _, window, cx| this.open_modal(window, cx))),
+                    .on_click(|_, window, cx| confirm().open(window, cx)),
                 cx,
             ))
             .row(setting_row(
@@ -367,6 +386,40 @@ impl Gallery {
                         .tooltip("Actions"),
                     entries(),
                 ),
+                cx,
+            ))
+            .row(setting_row(
+                "Popover",
+                Some("A card with any content.".into()),
+                Popover::new(
+                    "popover",
+                    Button::new("popover-trigger").label("Open popover"),
+                    |popover, _, cx| {
+                        let popover = popover.clone();
+                        let muted = cx.theme().colors.muted;
+                        v_flex()
+                            .gap(px(8.))
+                            .child("Share this project")
+                            .child(
+                                div()
+                                    .text_color(muted)
+                                    .line_height(relative(1.5))
+                                    .child("Anyone with the link can open it."),
+                            )
+                            .child(
+                                h_flex().justify_end().child(
+                                    Button::new("popover-done")
+                                        .primary()
+                                        .label("Done")
+                                        .on_click(move |_, window, cx| {
+                                            popover.update(cx, |p, cx| p.dismiss(window, cx))
+                                        }),
+                                ),
+                            )
+                    },
+                )
+                .anchor(Anchor::TopRight)
+                .w(px(260.)),
                 cx,
             ))
             .row(setting_row(
@@ -385,14 +438,14 @@ impl Gallery {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(px(8.))
+                    .rounded(radius::MD)
                     .bg(c.row)
                     .text_color(c.muted)
                     .on_mouse_down(
                         MouseButton::Right,
-                        cx.listener(|this, e: &gpui::MouseDownEvent, _, cx| {
-                            this.open_context_menu(e.position, entries(), cx)
-                        }),
+                        |e: &gpui::MouseDownEvent, window, cx| {
+                            context_menu::open(e.position, entries(), window, cx)
+                        },
                     )
                     .child("Right-click here"),
                 cx,
@@ -402,6 +455,16 @@ impl Gallery {
 
     fn feedback_page(&self, cx: &mut Context<Self>) -> AnyElement {
         let c = cx.theme().colors;
+        let undo = Button::new("toast-undo")
+            .label("With a button")
+            .on_click(|_, _, cx| {
+                Toast::new(ToastKind::Info, "Project deleted")
+                    .action("Undo", |_, cx| {
+                        toast::show(ToastKind::Success, "Project restored", cx)
+                    })
+                    .show(cx)
+            })
+            .into_any_element();
         let toasts = [
             ("Success", ToastKind::Success, "Project created"),
             ("Info", ToastKind::Info, "An update is available"),
@@ -414,7 +477,9 @@ impl Gallery {
                 .on_click(move |_, _, cx| toast::show(kind, text, cx))
                 .into_any_element()
         })
-        .into();
+        .into_iter()
+        .chain([undo])
+        .collect();
         let tones = [
             ("Muted", Tone::Muted),
             ("Accent", Tone::Accent),
@@ -453,7 +518,7 @@ impl Gallery {
                     div()
                         .w_full()
                         .h(px(200.))
-                        .rounded(px(10.))
+                        .rounded(radius::LG)
                         .border_1()
                         .border_color(c.border)
                         .child(empty)
@@ -467,7 +532,7 @@ impl Gallery {
     fn code_page(&self, cx: &mut Context<Self>) -> AnyElement {
         div()
             .h(px(360.))
-            .rounded(px(10.))
+            .rounded(radius::LG)
             .overflow_hidden()
             .border_1()
             .border_color(cx.theme().colors.border)
@@ -491,12 +556,12 @@ impl Gallery {
                     .items_center()
                     .justify_center()
                     .gap(px(8.))
-                    .rounded(px(8.))
+                    .rounded(radius::MD)
                     .bg(bg)
                     .child(icon(*name, c.text).size(px(20.)))
                     .child(
                         div()
-                            .text_size(px(11.))
+                            .text_size(text::CAPTION)
                             .text_color(c.muted)
                             .child(format!("{name:?}")),
                     )
@@ -510,7 +575,7 @@ impl Gallery {
     }
 }
 
-fn swatch(name: &'static str, color: Hsla, cx: &gpui::App) -> AnyElement {
+fn swatch(name: &'static str, color: Hsla, cx: &App) -> AnyElement {
     let theme = cx.theme();
     v_flex()
         .w(px(96.))
@@ -518,7 +583,7 @@ fn swatch(name: &'static str, color: Hsla, cx: &gpui::App) -> AnyElement {
         .child(
             div()
                 .h(px(44.))
-                .rounded(px(8.))
+                .rounded(radius::MD)
                 .border_1()
                 .border_color(theme.colors.border)
                 .bg(color),
@@ -526,7 +591,7 @@ fn swatch(name: &'static str, color: Hsla, cx: &gpui::App) -> AnyElement {
         .child(
             div()
                 .font_family(theme.mono.clone())
-                .text_size(px(11.))
+                .text_size(text::CAPTION)
                 .text_color(theme.colors.muted)
                 .child(name),
         )
@@ -535,7 +600,7 @@ fn swatch(name: &'static str, color: Hsla, cx: &gpui::App) -> AnyElement {
 
 fn entries() -> Vec<MenuEntry> {
     let say = |text: &'static str| {
-        move |_: &mut Window, cx: &mut gpui::App| toast::show(ToastKind::Info, text, cx)
+        move |_: &mut Window, cx: &mut App| toast::show(ToastKind::Info, text, cx)
     };
     vec![
         MenuEntry::Caption("Project".into()),
@@ -554,27 +619,21 @@ fn entries() -> Vec<MenuEntry> {
     ]
 }
 
-/// What the example dialog shows.
-pub struct Confirm {
-    pub gallery: Entity<Gallery>,
-}
-
-impl Render for Confirm {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+fn confirm() -> Dialog {
+    Dialog::new("Delete this project?", |_, cx| {
         let c = cx.theme().colors;
         let button = |id: &'static str, label: &'static str| {
-            let gallery = self.gallery.clone();
-            Button::new(SharedString::from(id))
+            Button::new(id)
                 .size(ButtonSize::Md)
                 .label(label)
-                .on_click(move |_, _, cx| gallery.update(cx, |this, cx| this.close_modal(cx)))
+                .on_click(|_, window, cx| dialog::close(window, cx))
         };
         v_flex()
             .p(px(20.))
             .gap(px(8.))
             .child(
                 div()
-                    .text_size(px(16.))
+                    .text_size(text::HEADING)
                     .font_weight(moonglass::W_HEAVY)
                     .child("Delete this project?"),
             )
@@ -592,5 +651,5 @@ impl Render for Confirm {
                     .child(button("cancel", "Cancel"))
                     .child(button("delete", "Delete").danger()),
             )
-    }
+    })
 }

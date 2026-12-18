@@ -1,13 +1,13 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, ClickEvent, ElementId, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement, RenderOnce, SharedString, StatefulInteractiveElement as _, StyleRefinement,
-    Styled, Window, div, px, relative,
+    ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, Window, div, px, relative,
 };
 use gpui_base::{Selectable, StyledExt as _};
 
 use super::{IconName, W_HEAVY, icon, motion, tooltip};
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, radius, text};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ButtonSize {
@@ -41,10 +41,10 @@ impl ButtonSize {
         }
     }
 
-    fn radius(self) -> f32 {
+    fn radius(self) -> Pixels {
         match self {
-            Self::Xs | Self::Sm => 6.,
-            Self::Md | Self::Lg => 8.,
+            Self::Xs | Self::Sm => radius::SM,
+            Self::Md | Self::Lg => radius::MD,
         }
     }
 }
@@ -212,7 +212,7 @@ impl RenderOnce for Button {
         };
         let bg = match self.variant {
             Variant::Primary => c.accent,
-            Variant::Danger => crate::theme::danger(),
+            Variant::Danger => c.danger,
             _ if selected => c.sel,
             _ if hovered => c.row,
             _ => c.row.opacity(0.),
@@ -254,7 +254,7 @@ impl RenderOnce for Button {
             .line_height(relative(1.4))
             .flex_none()
             .gap(px(8.))
-            .rounded(px(size.radius()))
+            .rounded(size.radius())
             .text_color(fg)
             .bg(bg)
             .map(|b| {
@@ -272,7 +272,7 @@ impl RenderOnce for Button {
                     } else {
                         FontWeight::BOLD
                     })
-                    .when(size == ButtonSize::Lg, |b| b.text_size(px(15.))),
+                    .when(size == ButtonSize::Lg, |b| b.text_size(text::HEADING)),
                 Variant::Outline => b.border_1().border_color(c.border),
                 Variant::Ghost => b,
             })
@@ -285,7 +285,10 @@ impl RenderOnce for Button {
                 b.child(motion::spinner(icon(IconName::Loader, fg), cx))
             })
             .focus_visible(|s| s.border_1().border_color(c.accent))
-            .when_some(self.tooltip, |b, t| b.tooltip(tooltip(t)))
+            // Over an open popover the tooltip would cover its content.
+            .when_some(self.tooltip.filter(|_| self.open != Some(true)), |b, t| {
+                b.tooltip(tooltip(t))
+            })
             .when_some(self.icon.filter(|_| !self.loading), |b, name| {
                 b.child(motion::turn(&key, turn, icon(name, fg), cx))
             })

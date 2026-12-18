@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use super::{h_flex, motion};
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, radius, text};
 
 type OnSelect = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
@@ -88,7 +88,7 @@ impl RenderOnce for Tabs {
                     .line_height(relative(1.4))
                     .px(px(12.))
                     .when(self.fill, |b| b.flex_1().justify_center())
-                    .rounded(px(6.))
+                    .rounded(radius::SM)
                     .cursor_pointer()
                     .gap(px(6.))
                     .text_color(fg)
@@ -118,7 +118,7 @@ impl RenderOnce for Tabs {
                         b.child(
                             div()
                                 .font_family(mono.clone())
-                                .text_size(px(11.))
+                                .text_size(text::CAPTION)
                                 .text_color(c.muted)
                                 .child(n),
                         )
@@ -133,7 +133,7 @@ impl RenderOnce for Tabs {
                 h_flex().gap(px(2.)).when(self.fill, |row| row.w_full()),
                 tabs,
                 Some(self.selected),
-                |d| d.rounded(px(6.)).bg(c.sel),
+                |d| d.rounded(radius::SM).bg(c.sel),
                 window,
                 cx,
             ))

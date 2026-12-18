@@ -1,6 +1,6 @@
 use gpui::{App, Div, Hsla, ParentElement as _, SharedString, Styled as _, div, px, relative};
 
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, radius, text};
 
 /// What a chip or meter says about its value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -21,7 +21,7 @@ impl Tone {
             Self::Accent => c.accent,
             Self::Ok => c.ok,
             Self::Warn => c.warn,
-            Self::Danger => crate::theme::danger(),
+            Self::Danger => c.danger,
         }
     }
 }
@@ -40,10 +40,10 @@ pub fn chip(label: impl Into<SharedString>, tone: Tone, cx: &App) -> Div {
         .h(px(18.))
         .flex()
         .items_center()
-        .rounded(px(5.))
+        .rounded(radius::XS)
         .bg(bg)
         .text_color(ink)
-        .text_size(px(11.))
+        .text_size(text::CAPTION)
         .font_family(cx.theme().mono.clone())
         .child(label.into())
 }

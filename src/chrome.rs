@@ -8,7 +8,7 @@ use gpui::{
 
 use std::rc::Rc;
 
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, text};
 use crate::{IconName, h_flex, icon, motion};
 
 const HEIGHT: f32 = 44.;
@@ -133,7 +133,7 @@ impl RenderOnce for TitleBar {
                     .child(
                         div()
                             .font_weight(FontWeight::BOLD)
-                            .text_size(px(14.))
+                            .text_size(text::TITLE)
                             .child(self.name),
                     ),
             )
@@ -161,7 +161,7 @@ impl RenderOnce for TitleBar {
                 .child(control(
                     Control::Close,
                     c.text2,
-                    crate::theme::danger(),
+                    c.danger,
                     on_close,
                     window,
                     cx,

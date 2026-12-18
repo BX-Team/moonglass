@@ -8,7 +8,7 @@ use gpui::{
 use gpui_base::CheckboxState;
 
 use super::{IconName, h_flex, icon, motion};
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, radius};
 
 type Handler = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 
@@ -86,7 +86,7 @@ impl RenderOnce for Checkbox {
         let mark = div()
             .size(px(16.))
             .flex_none()
-            .rounded(px(4.))
+            .rounded(radius::XS)
             .border_1()
             .border_color(edge)
             .bg(fill)
@@ -111,7 +111,7 @@ impl RenderOnce for Checkbox {
                     b.cursor_pointer()
                 }
             })
-            .rounded(px(4.))
+            .rounded(radius::XS)
             .focus_visible(|s| s.border_1().border_color(c.accent))
             .child(
                 h_flex()

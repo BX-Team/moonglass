@@ -5,9 +5,9 @@ behavior that is hard to get right — text input with IME, popover placement, f
 comes from [GPUI Base](https://github.com/longbridge/gpui-kit), which has no look of its own.
 It is the look shared by [Riven](https://github.com/BX-Team/Riven) and [Nyx](https://github.com/BX-Team/Nyx).
 
-- `theme`: a twelve-color `Palette`, six built-in themes (Graphite, Night, Moss, Ember, Day, Paper), app-registered themes, light/dark/system mode with a 260 ms fade.
+- `theme`: a thirteen-color `Palette`, six built-in themes (Graphite, Night, Moss, Ember, Day, Paper), app-registered themes, light/dark/system mode with a 260 ms fade; shared corner radii, text sizes and shadows.
 - `TitleBar` and resize edges for windows that draw their own frame.
-- Components: `Button`, `Tabs`, `Switch`, `TextField`, `TextArea`, `Dropdown`, `ActionMenu`, context menus, `Modal`, `Section` + `setting_row`, `nav_row`, `placeholder`, `copy_button`, toasts.
+- Components: `Button`, `Tabs`, `Switch`, `TextField`, `TextArea`, `Slider`, `Dropdown`, `ActionMenu`, `Popover`, `Dialog`, context menus, `Section` + `setting_row`, `nav_row`, `placeholder`, `copy_button`, toasts.
 - `code`: a small lexer for TOML/JSON/YAML and a themed `CodeEditor`.
 - `motion`: hover, color and position transitions, entrances, a gliding selection highlight; all respect reduced motion.
 
@@ -38,6 +38,20 @@ moonglass::application()
             .detach_and_log_err(cx);
     });
 ```
+
+Dialogs and context menus open from any handler that has the window; moonglass draws them over the
+app, moves focus in and back, and fades them out:
+
+```rust
+use moonglass::{Dialog, MenuEntry, context_menu, dialog};
+
+Dialog::new("Rename project", move |_, _| view.clone()).width(px(420.)).open(window, cx);
+dialog::close(window, cx);
+context_menu::open(event.position, vec![MenuEntry::action("Rename", rename)], window, cx);
+```
+
+They need the root that `moonglass::open_window` puts around the app's view, or a
+`moonglass::base::Root` made by hand.
 
 To see every component in every theme, run the gallery; a page name opens it there:
 

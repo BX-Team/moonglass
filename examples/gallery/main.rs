@@ -2,8 +2,6 @@
 
 mod pages;
 
-use std::time::Duration;
-
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
@@ -11,10 +9,11 @@ use gpui::{
     WindowOptions, div, px, size,
 };
 use moonglass::base::input::{EditorState, InputState, TextareaState};
+use moonglass::base::slider::SliderState;
 use moonglass::code::{self, Flavor};
 use moonglass::{
-    ActiveTheme as _, Button, ButtonSize, ContextMenu, IconName, MenuEntry, Modal, ThemeMode,
-    TitleBar, UiText as _, h_flex, icon, motion, theme, toast, v_flex,
+    ActiveTheme as _, Button, ButtonSize, IconName, ThemeMode, TitleBar, UiText as _, h_flex, icon,
+    motion, theme, toast, v_flex,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -85,15 +84,19 @@ pub struct Gallery {
     checked: bool,
     tab: usize,
     choice: SharedString,
-    modal: Option<Modal>,
-    context_menu: Option<ContextMenu>,
-    serial: u64,
+    volume: Entity<SliderState>,
+    range: Entity<SliderState>,
 }
 
 impl Gallery {
     fn new(page: Page, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let port = cx.new(|cx| InputState::new(window, cx).default_value("80800"));
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Filter"));
+        let volume = cx.new(|_| SliderState::new().max(100.).default_value(60.));
+        let range = cx.new(|_| SliderState::new().max(24.).default_value(9. ..18.));
+        for slider in [&volume, &range] {
+            cx.observe(slider, |_, _, cx| cx.notify()).detach();
+        }
         cx.observe(&port, |_, _, cx| cx.notify()).detach();
         cx.observe(&filter, |_, _, cx| cx.notify()).detach();
         cx.observe_window_appearance(window, |this, window, cx| this.apply_theme(window, cx))
@@ -115,9 +118,8 @@ impl Gallery {
             checked: true,
             tab: 0,
             choice: "weekly".into(),
-            modal: None,
-            context_menu: None,
-            serial: 0,
+            volume,
+            range,
         };
         this.apply_theme(window, cx);
         this
@@ -125,57 +127,6 @@ impl Gallery {
 
     fn apply_theme(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         theme::apply(self.mode, &self.dark, &self.light, Some(window), cx);
-        cx.notify();
-    }
-
-    fn open_modal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.serial += 1;
-        let gallery = cx.entity();
-        let focus = cx.focus_handle();
-        focus.focus(window, cx);
-        self.modal = Some(Modal {
-            view: cx.new(|_| pages::Confirm { gallery }).into(),
-            width: px(420.),
-            focus,
-            serial: self.serial,
-            closing: false,
-        });
-        cx.notify();
-    }
-
-    /// Fades the modal out, then drops it unless another one opened meanwhile.
-    pub fn close_modal(&mut self, cx: &mut Context<Self>) {
-        let Some(modal) = self.modal.as_mut().filter(|m| !m.closing) else {
-            return;
-        };
-        modal.closing = true;
-        let serial = modal.serial;
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            let exit: Duration = motion::EXIT;
-            cx.background_executor().timer(exit).await;
-            let _ = this.update(cx, |this, cx| {
-                if this.modal.as_ref().is_some_and(|m| m.serial == serial) {
-                    this.modal = None;
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
-    }
-
-    fn open_context_menu(
-        &mut self,
-        position: gpui::Point<gpui::Pixels>,
-        entries: Vec<MenuEntry>,
-        cx: &mut Context<Self>,
-    ) {
-        self.serial += 1;
-        self.context_menu = Some(ContextMenu {
-            position,
-            entries,
-            serial: self.serial,
-        });
         cx.notify();
     }
 
@@ -212,7 +163,7 @@ impl Gallery {
                 v_flex().gap(px(2.)),
                 rows,
                 selected,
-                |d| d.rounded(px(6.)).bg(c.sel),
+                |d| d.rounded(theme::radius::SM).bg(c.sel),
                 window,
                 cx,
             ))
@@ -220,7 +171,7 @@ impl Gallery {
             .child(
                 div()
                     .px(px(8.))
-                    .text_size(px(11.))
+                    .text_size(theme::text::CAPTION)
                     .text_color(c.muted)
                     .child(format!("moonglass {}", moonglass::VERSION)),
             )
@@ -289,30 +240,6 @@ impl Render for Gallery {
                 window,
                 cx,
             ));
-        let gallery = cx.entity();
-        let modal = self.modal.as_ref().map(|m| {
-            let gallery = gallery.clone();
-            moonglass::modal(
-                m,
-                move |_, cx| gallery.update(cx, |this, cx| this.close_modal(cx)),
-                window,
-                cx,
-            )
-            .into_any_element()
-        });
-        let menu = self.context_menu.as_ref().map(|menu| {
-            moonglass::context_menu(
-                menu,
-                move |_, cx| {
-                    gallery.update(cx, |this, cx| {
-                        this.context_menu = None;
-                        cx.notify();
-                    })
-                },
-                window,
-                cx,
-            )
-        });
         v_flex()
             .relative()
             .size_full()
@@ -320,8 +247,6 @@ impl Render for Gallery {
             .ui_text(cx)
             .child(self.render_title(cx))
             .child(div().flex_1().min_h_0().child(body))
-            .children(modal)
-            .children(menu)
             .child(toast::render(16., window, cx))
             .children(moonglass::chrome::resize_edges(window))
     }

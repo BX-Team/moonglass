@@ -1,10 +1,10 @@
 use gpui_base::{ScrollbarMode, ScrollbarStyles, ScrollbarTheme, ThemeAppearance};
 use std::time::{Duration, Instant};
 
-use gpui::{App, Global, Hsla, Rgba, SharedString, Window, WindowAppearance, rgb};
-use gpui_base::Interpolate;
+use gpui::{App, BoxShadow, Global, Hsla, Rgba, SharedString, Window, WindowAppearance, hsla, rgb};
+use gpui_base::{Interpolate, box_shadow};
 
-/// The twelve colors every theme defines.
+/// The colors every theme defines.
 #[derive(Debug, Clone, Copy)]
 pub struct Palette {
     pub bg: Hsla,
@@ -19,10 +19,12 @@ pub struct Palette {
     pub on_accent: Hsla,
     pub ok: Hsla,
     pub warn: Hsla,
+    /// Destructive buttons, errors and the close button under the pointer; white text goes on it.
+    pub danger: Hsla,
 }
 
 impl Palette {
-    fn from_hex(c: [u32; 12]) -> Self {
+    fn from_hex(c: [u32; 13]) -> Self {
         let h = |i: usize| Hsla::from(rgb(c[i]));
         Self {
             bg: h(0),
@@ -37,6 +39,7 @@ impl Palette {
             on_accent: h(9),
             ok: h(10),
             warn: h(11),
+            danger: h(12),
         }
     }
 }
@@ -67,6 +70,7 @@ impl Interpolate for Palette {
             on_accent: mix(self.on_accent, to.on_accent, t),
             ok: mix(self.ok, to.ok, t),
             warn: mix(self.warn, to.warn, t),
+            danger: mix(self.danger, to.danger, t),
         }
     }
 }
@@ -76,7 +80,7 @@ impl Interpolate for Palette {
 pub struct Spec {
     pub id: &'static str,
     pub name: &'static str,
-    pub colors: [u32; 12],
+    pub colors: [u32; 13],
 }
 
 /// Whether the window is light, dark, or follows the system.
@@ -94,7 +98,7 @@ pub const DARK: &[Spec] = &[
         name: "Graphite",
         colors: [
             0x17181b, 0x121316, 0x26282d, 0x1f2125, 0x2a2d33, 0xe4e6eb, 0xb9bec7, 0x8e939c,
-            0x6ea8fe, 0x0b1526, 0x7ccf8a, 0xe5b567,
+            0x6ea8fe, 0x0b1526, 0x7ccf8a, 0xe5b567, 0xe0434b,
         ],
     },
     Spec {
@@ -102,7 +106,7 @@ pub const DARK: &[Spec] = &[
         name: "Night",
         colors: [
             0x1a1b26, 0x16161e, 0x2a2c3d, 0x23253a, 0x292e42, 0xc0caf5, 0xa9b1d6, 0x8b93b8,
-            0x7aa2f7, 0x10142a, 0x9ece6a, 0xe0af68,
+            0x7aa2f7, 0x10142a, 0x9ece6a, 0xe0af68, 0xdb4560,
         ],
     },
     Spec {
@@ -110,7 +114,7 @@ pub const DARK: &[Spec] = &[
         name: "Moss",
         colors: [
             0x161a17, 0x121513, 0x252b26, 0x1d221e, 0x253027, 0xe2e8e1, 0xbcc6bc, 0x8f9a90,
-            0x7fd18b, 0x0d1f11, 0xa6d189, 0xe0b86a,
+            0x7fd18b, 0x0d1f11, 0xa6d189, 0xe0b86a, 0xd64a42,
         ],
     },
     Spec {
@@ -118,7 +122,7 @@ pub const DARK: &[Spec] = &[
         name: "Ember",
         colors: [
             0x1c1a17, 0x171513, 0x2e2a25, 0x24211d, 0x332e28, 0xece4d8, 0xc9bfb0, 0xa39888,
-            0xe8a15a, 0x241405, 0xa7c080, 0xe6c06b,
+            0xe8a15a, 0x241405, 0xa7c080, 0xe6c06b, 0xd94e38,
         ],
     },
 ];
@@ -129,7 +133,7 @@ pub const LIGHT: &[Spec] = &[
         name: "Day",
         colors: [
             0xf6f7fb, 0xeceef5, 0xd8dbe7, 0xe5e7f0, 0xdde3f5, 0x1f2335, 0x3b4261, 0x5c6382,
-            0x2e5bd8, 0xffffff, 0x2f7d32, 0x9a6200,
+            0x2e5bd8, 0xffffff, 0x2f7d32, 0x9a6200, 0xc62a3c,
         ],
     },
     Spec {
@@ -137,7 +141,7 @@ pub const LIGHT: &[Spec] = &[
         name: "Paper",
         colors: [
             0xfbfaf8, 0xf3f1ec, 0xe2ded6, 0xece9e2, 0xe7e3da, 0x22201c, 0x3d3a33, 0x6b665c,
-            0x2f6f4f, 0xffffff, 0x2f7d32, 0x9a5b00,
+            0x2f6f4f, 0xffffff, 0x2f7d32, 0x9a5b00, 0xb83a2c,
         ],
     },
 ];
@@ -163,6 +167,55 @@ pub struct Theme {
     pub dark_themes: Vec<Spec>,
     pub light_themes: Vec<Spec>,
     fade: Option<Fade>,
+}
+
+/// How far a surface floats above the window, which sets its shadow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Elevation {
+    Toast,
+    Popover,
+    Dialog,
+}
+
+impl Theme {
+    /// The shadow under a floating surface.
+    pub fn shadow(&self, elevation: Elevation) -> Vec<BoxShadow> {
+        let (y, blur, alpha) = match elevation {
+            Elevation::Toast => (8., 24., 0.25),
+            // On a dark theme a wide shadow reads as a banded halo around a small card.
+            Elevation::Popover if self.dark => (4., 14., 0.22),
+            Elevation::Popover => (12., 32., 0.35),
+            Elevation::Dialog => (20., 50., 0.5),
+        };
+        vec![box_shadow(0., y, blur, 0., hsla(0., 0., 0., alpha))]
+    }
+}
+
+/// Corner radii, from check boxes to dialogs.
+pub mod radius {
+    use gpui::{Pixels, px};
+
+    /// Check boxes and chips.
+    pub const XS: Pixels = px(4.);
+    /// Buttons, fields and rows.
+    pub const SM: Pixels = px(6.);
+    /// Popovers, menus and large buttons.
+    pub const MD: Pixels = px(8.);
+    /// Cards.
+    pub const LG: Pixels = px(10.);
+    /// Dialogs.
+    pub const XL: Pixels = px(12.);
+}
+
+/// Text sizes; [`BODY`](text::BODY) is the window's own.
+pub mod text {
+    use gpui::{Pixels, px};
+
+    pub const CAPTION: Pixels = px(11.);
+    pub const SMALL: Pixels = px(12.);
+    pub const BODY: Pixels = px(13.);
+    pub const TITLE: Pixels = px(14.);
+    pub const HEADING: Pixels = px(15.);
 }
 
 /// A switch between two palettes in progress.
@@ -300,11 +353,6 @@ pub fn apply(mode: ThemeMode, dark: &str, light: &str, window: Option<&mut Windo
         sync_base(&to, is_dark, cx);
     }
     cx.refresh_windows();
-}
-
-/// The red of destructive buttons and the window's close button, the same in every theme.
-pub fn danger() -> Hsla {
-    gpui::hsla(355. / 360., 0.72, 0.52, 1.)
 }
 
 /// Whether the palette is changing; transitions jump straight to their targets meanwhile.

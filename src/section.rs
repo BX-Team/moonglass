@@ -5,7 +5,7 @@ use gpui::{
 };
 
 use super::{W_SEMIBOLD, h_flex, v_flex};
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, radius, text};
 
 /// A bordered card on the panel color whose rows are split by hairlines.
 #[derive(IntoElement, Default)]
@@ -28,7 +28,7 @@ impl RenderOnce for Section {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = cx.theme().colors;
         v_flex()
-            .rounded(px(10.))
+            .rounded(radius::LG)
             .border_1()
             .border_color(c.border)
             .bg(c.panel)
@@ -59,7 +59,7 @@ pub fn setting_row(
                 .child(
                     div()
                         .font_weight(W_SEMIBOLD)
-                        .text_size(px(14.))
+                        .text_size(text::TITLE)
                         .child(title.into()),
                 )
                 .when_some(hint, |col, hint| {
@@ -92,7 +92,7 @@ pub fn setting_block(
                 .child(
                     div()
                         .font_weight(W_SEMIBOLD)
-                        .text_size(px(14.))
+                        .text_size(text::TITLE)
                         .child(title.into()),
                 )
                 .when_some(hint, |col, hint| {
@@ -116,7 +116,7 @@ pub fn caption(text: impl Into<SharedString>, cx: &App) -> Div {
         .pt(px(8.))
         .pb(px(4.))
         .font_family(theme.mono.clone())
-        .text_size(px(11.))
+        .text_size(text::CAPTION)
         .text_color(theme.colors.muted)
         .child(text.into().to_uppercase())
 }

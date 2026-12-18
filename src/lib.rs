@@ -4,15 +4,18 @@ mod checkbox;
 mod chip;
 pub mod chrome;
 pub mod code;
-mod context_menu;
+pub mod context_menu;
 pub mod copy;
-mod dialog;
+pub mod dialog;
 mod field;
 mod icon;
 mod menu;
 pub mod motion;
 mod nav;
+mod overlay;
+mod popover;
 mod section;
+mod slider;
 mod switch;
 mod tabs;
 pub mod theme;
@@ -33,14 +36,15 @@ pub use button::{Button, ButtonSize};
 pub use checkbox::Checkbox;
 pub use chip::{Tone, chip, meter};
 pub use chrome::TitleBar;
-pub use context_menu::{ContextMenu, context_menu};
 pub use copy::copy_button;
-pub use dialog::{Modal, modal, modal_frame};
+pub use dialog::Dialog;
 pub use field::{TextArea, TextField, textarea};
 pub use icon::{IconName, icon};
 pub use menu::{ActionMenu, Dropdown, MenuEntry, MenuItem};
 pub use nav::{nav_row, placeholder};
+pub use popover::Popover;
 pub use section::{Section, caption, setting_block, setting_row};
+pub use slider::Slider;
 pub use switch::Switch;
 pub use tabs::Tabs;
 pub use theme::{ActiveTheme, Palette, ThemeMode};
@@ -56,6 +60,8 @@ use gpui::{
 };
 use gpui_base::{Scrollbar, ScrollbarHandle};
 
+use theme::{radius, text};
+
 /// The desktop or web application; its platform comes with moonglass.
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 pub fn application() -> gpui::Application {
@@ -66,6 +72,7 @@ pub fn application() -> gpui::Application {
 pub fn init(cx: &mut App) {
     gpui_base::init(cx);
     theme::init(cx);
+    overlay::init(cx);
     cx.set_global(Labels::default());
 }
 
@@ -146,7 +153,7 @@ pub trait UiText: Styled + Sized {
     fn ui_text(self, cx: &App) -> Self {
         let theme = cx.theme();
         self.font_family(theme.font.clone())
-            .text_size(px(13.))
+            .text_size(text::BODY)
             .line_height(relative(1.4))
             .text_color(theme.colors.text)
     }
@@ -163,11 +170,11 @@ impl Render for Tip {
             .ui_text(cx)
             .px(px(8.))
             .py(px(4.))
-            .rounded(px(6.))
+            .rounded(radius::SM)
             .border_1()
             .border_color(c.border)
             .bg(c.panel)
-            .text_size(px(12.))
+            .text_size(text::SMALL)
             .child(self.0.clone());
         // gpui puts a tooltip 1 px from the pointer, under the cursor arrow; the gap clears it.
         div()

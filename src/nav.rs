@@ -3,7 +3,7 @@ use gpui::{
     App, Div, FontWeight, ParentElement as _, SharedString, Styled as _, Window, div, px, relative,
 };
 
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, radius, text};
 use crate::{IconName, W_SEMIBOLD, icon, motion, v_flex};
 
 /// A 30 px sidebar row that tints under the pointer; the selection pill is drawn by the list.
@@ -35,7 +35,7 @@ pub fn nav_row(
         .line_height(relative(1.4))
         .px(px(8.))
         .gap(px(8.))
-        .rounded(px(6.))
+        .rounded(radius::SM)
         .cursor_pointer()
         .bg(bg)
         .map(|b| {
@@ -60,7 +60,7 @@ pub fn placeholder(name: IconName, title: SharedString, hint: SharedString, cx: 
             div()
                 .size(px(44.))
                 .mb(px(6.))
-                .rounded(px(9.))
+                .rounded(radius::LG)
                 .bg(c.sel)
                 .flex()
                 .items_center()
@@ -70,7 +70,7 @@ pub fn placeholder(name: IconName, title: SharedString, hint: SharedString, cx: 
         .child(
             div()
                 .font_weight(W_SEMIBOLD)
-                .text_size(px(15.))
+                .text_size(text::HEADING)
                 .child(title),
         )
         .child(

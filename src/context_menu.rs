@@ -1,86 +1,94 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    Styled as _, Window, anchored, deferred, div, point, px,
+    AnyElement, App, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Point, Styled as _, Window, anchored, deferred, div, point, px,
 };
+use gpui_base::FocusTrapElement as _;
 
 use super::menu::{MenuEntry, OnAction, menu_panel};
-use super::motion;
+use super::{motion, overlay};
 
 const WIDTH: f32 = 220.;
-const MARGIN: f32 = 8.;
 
-/// A menu a right click opened at the pointer.
-#[derive(Clone)]
-pub struct ContextMenu {
-    pub position: Point<Pixels>,
-    pub entries: Vec<MenuEntry>,
-    /// Tells one opening from the next, so the entrance plays for each.
-    pub serial: u64,
+/// Opens a menu at the pointer, replacing one already open; any press outside or Escape closes it.
+pub fn open(position: Point<Pixels>, entries: Vec<MenuEntry>, window: &mut Window, cx: &mut App) {
+    close(window, cx);
+    let focus = cx.focus_handle();
+    let previous = window.focused(cx);
+    focus.focus(window, cx);
+    overlay::of(window, cx).update(cx, |o, cx| {
+        let serial = o.next_serial();
+        o.menu = Some(OpenMenu {
+            position,
+            entries: entries.into(),
+            focus,
+            previous,
+            serial,
+        });
+        cx.notify();
+    });
 }
 
-fn height(entries: &[MenuEntry]) -> f32 {
-    let rows: f32 = entries
-        .iter()
-        .map(|e| match e {
-            MenuEntry::Separator => 9.,
-            MenuEntry::Caption(_) => 23.,
-            MenuEntry::Action { .. } => 29.,
-        })
-        .sum();
-    rows + 10.
+/// Closes the window's context menu, if it has one.
+pub fn close(window: &mut Window, cx: &mut App) {
+    let menu = overlay::of(window, cx).update(cx, |o, cx| {
+        cx.notify();
+        o.menu.take()
+    });
+    if let Some(menu) = menu {
+        overlay::restore_focus(&menu.focus, menu.previous, window, cx);
+    }
 }
 
-/// The open context menu over everything, closed by any press outside it.
-pub fn context_menu(
-    menu: &ContextMenu,
-    on_close: impl Fn(&mut Window, &mut App) + 'static,
-    window: &mut Window,
-    cx: &mut App,
-) -> AnyElement {
-    let viewport = window.viewport_size();
-    let close: OnAction = Rc::new(on_close);
-    let x = menu
-        .position
-        .x
-        .min(viewport.width - px(WIDTH + MARGIN))
-        .max(px(MARGIN));
-    let fits_below = menu.position.y + px(height(&menu.entries) + MARGIN) <= viewport.height;
-    let y = if fits_below {
-        menu.position.y
-    } else {
-        (menu.position.y - px(height(&menu.entries))).max(px(MARGIN))
-    };
-    let list = menu_panel(&menu.entries, px(WIDTH), close.clone(), window, cx);
-    let panel = div()
-        .absolute()
-        .left(x)
-        .top(y)
-        .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
-        .child(motion::enter(
-            ("context-menu", menu.serial as usize),
-            list,
-            -4.,
+pub(crate) struct OpenMenu {
+    position: Point<Pixels>,
+    entries: Rc<[MenuEntry]>,
+    focus: FocusHandle,
+    previous: Option<FocusHandle>,
+    serial: u64,
+}
+
+impl OpenMenu {
+    pub fn render(&self, window: &mut Window, cx: &mut App) -> AnyElement {
+        let viewport = window.viewport_size();
+        let dismiss: OnAction = Rc::new(close);
+        let list = menu_panel(
+            ("context-menu", self.serial).into(),
+            self.entries.clone(),
+            px(WIDTH),
+            &self.focus,
+            dismiss,
             window,
             cx,
-        ));
-    let dismiss = close.clone();
-    deferred(
-        anchored().position(point(px(0.), px(0.))).child(
-            div()
-                .id("context-menu-backdrop")
-                .w(viewport.width)
-                .h(viewport.height)
-                .occlude()
-                .on_any_mouse_down(move |_, window, cx| {
+        );
+        let list = motion::enter(("context-menu-in", self.serial), list, -4., window, cx);
+        let panel = div()
+            .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
+            .on_key_down(|event, window, cx| {
+                if event.keystroke.key == "escape" {
                     cx.stop_propagation();
-                    dismiss(window, cx);
-                })
-                .on_scroll(move |_, window, cx| close(window, cx))
-                .child(panel),
-        ),
-    )
-    .with_priority(30)
-    .into_any_element()
+                    close(window, cx);
+                }
+            })
+            .child(list)
+            .focus_trap("context-menu", &self.focus);
+        deferred(
+            anchored().position(point(px(0.), px(0.))).child(
+                div()
+                    .id("context-menu-backdrop")
+                    .w(viewport.width)
+                    .h(viewport.height)
+                    .occlude()
+                    .on_any_mouse_down(|_, window, cx| {
+                        cx.stop_propagation();
+                        close(window, cx);
+                    })
+                    .on_scroll(|_, window, cx| close(window, cx))
+                    .child(anchored().position(self.position).child(panel)),
+            ),
+        )
+        .with_priority(30)
+        .into_any_element()
+    }
 }

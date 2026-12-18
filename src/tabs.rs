@@ -3,8 +3,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, ElementId, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, px, relative,
+    ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div, px, relative,
 };
 
 use super::{h_flex, motion};
@@ -58,6 +57,7 @@ impl RenderOnce for Tabs {
         let c = cx.theme().colors;
         let key = format!("tabs:{}", self.id);
         let mono = cx.theme().mono.clone();
+        let total = self.labels.len();
         let mut counts = self.counts.into_iter();
         let tabs: Vec<AnyElement> = self
             .labels
@@ -80,10 +80,9 @@ impl RenderOnce for Tabs {
                     cx,
                 );
                 hover
-                    .track(gpui_base::Button::new(SharedString::from(format!(
-                        "tab-{i}"
-                    ))))
-                    .role(Role::Tab)
+                    .track(gpui_base::Tab::new(SharedString::from(format!("tab-{i}"))))
+                    .accessibility_label(label.clone())
+                    .set_position(i + 1, total)
                     .selected(on)
                     .h(px(28.))
                     .line_height(relative(1.4))
@@ -93,6 +92,7 @@ impl RenderOnce for Tabs {
                     .cursor_pointer()
                     .gap(px(6.))
                     .text_color(fg)
+                    .focus_visible(|s| s.border_1().border_color(c.accent))
                     .on_click(move |_, window, cx| f(i, window, cx))
                     // The bold copy keeps its width, so picking a tab never moves the others.
                     .child(
@@ -126,9 +126,7 @@ impl RenderOnce for Tabs {
                     .into_any_element()
             })
             .collect();
-        div()
-            .id(self.id)
-            .role(Role::TabList)
+        gpui_base::Tabs::new(self.id)
             .when(self.fill, |d| d.w_full())
             .child(motion::highlighted(
                 &key,
@@ -139,5 +137,50 @@ impl RenderOnce for Tabs {
                 window,
                 cx,
             ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{AppContext as _, Context, Render, TestAppContext};
+
+    use super::*;
+
+    struct Page {
+        selected: usize,
+    }
+
+    impl Render for Page {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let page = cx.entity();
+            Tabs::new(
+                "tabs",
+                vec!["One".into(), "Two".into(), "Three".into()],
+                self.selected,
+                move |i, _, cx| page.update(cx, |p, _| p.selected = i),
+            )
+        }
+    }
+
+    #[gpui::test]
+    fn arrows_move_between_tabs_inside_the_highlight(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        let mut page = None;
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let view = cx.new(|_| Page { selected: 0 });
+            page = Some(view.clone());
+            gpui_base::Root::new(view, window, cx)
+        });
+        let page = page.unwrap();
+        cx.run_until_parked();
+        // The list picks its tab stop on the frame after the first.
+        cx.update(|window, cx| window.simulate_next_frame(cx));
+        cx.run_until_parked();
+        cx.simulate_keystrokes("tab right enter");
+        // gpui activates the focused element when the key is released.
+        cx.simulate_event(gpui::KeyUpEvent {
+            keystroke: gpui::Keystroke::parse("enter").unwrap(),
+        });
+        assert_eq!(page.read_with(cx, |p, _| p.selected), 1);
     }
 }

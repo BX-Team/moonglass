@@ -181,6 +181,7 @@ pub fn render(bottom: f32, window: &mut Window, cx: &mut App) -> AnyElement {
                             } else {
                                 IconName::Copy
                             })
+                            .tooltip(crate::labels(cx).copy.clone())
                             .on_click(move |_, _, cx| copy(id, cx)),
                     )
                 })
@@ -189,6 +190,7 @@ pub fn render(bottom: f32, window: &mut Window, cx: &mut App) -> AnyElement {
                         .ghost()
                         .size(ButtonSize::Xs)
                         .icon(IconName::Close)
+                        .tooltip(crate::labels(cx).close.clone())
                         .on_click(move |_, _, cx| dismiss(id, cx)),
                 );
             motion::enter(("toast", id as usize), card, -6., window, cx)

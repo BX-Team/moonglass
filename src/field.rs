@@ -1,6 +1,6 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, Entity, Focusable as _, InteractiveElement as _, IntoElement, MouseButton,
+    App, Entity, Focusable as _, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, RenderOnce, StyleRefinement, Styled, Window, div, px,
 };
 use gpui_base::StyledExt as _;
@@ -9,6 +9,15 @@ use gpui_base::input::{Input, InputState, Textarea, TextareaState};
 use super::{Button, ButtonSize, IconName, h_flex, icon, motion};
 use crate::theme::ActiveTheme as _;
 
+fn border_color(invalid: bool, focused: bool, cx: &App) -> Hsla {
+    let c = cx.theme().colors;
+    match (invalid, focused) {
+        (true, _) => crate::theme::danger(),
+        (false, true) => c.accent,
+        _ => c.border,
+    }
+}
+
 /// A 30 px bordered text field around a gpui-base input.
 #[derive(IntoElement)]
 pub struct TextField {
@@ -16,6 +25,7 @@ pub struct TextField {
     leading: Option<IconName>,
     clearable: bool,
     disabled: bool,
+    invalid: bool,
     style: StyleRefinement,
 }
 
@@ -26,12 +36,19 @@ impl TextField {
             leading: None,
             clearable: false,
             disabled: false,
+            invalid: false,
             style: StyleRefinement::default(),
         }
     }
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Outlines the field in red while its value cannot be used.
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
         self
     }
 
@@ -65,7 +82,7 @@ impl RenderOnce for TextField {
             (self.clearable && !self.state.read(cx).value().is_empty()).then(|| self.state.clone());
         let border = motion::animate(
             ("field-border", id),
-            if focused { c.accent } else { c.border },
+            border_color(self.invalid, focused, cx),
             window,
             cx,
         );
@@ -122,6 +139,7 @@ impl RenderOnce for TextField {
 pub struct TextArea {
     state: Entity<TextareaState>,
     disabled: bool,
+    invalid: bool,
 }
 
 impl TextArea {
@@ -129,11 +147,18 @@ impl TextArea {
         Self {
             state: state.clone(),
             disabled: false,
+            invalid: false,
         }
     }
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Outlines the field in red while its value cannot be used.
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
         self
     }
 }
@@ -149,7 +174,7 @@ impl RenderOnce for TextArea {
         let focused = focus.is_focused(window);
         let border = motion::animate(
             ("area-border", self.state.entity_id().as_u64() as usize),
-            if focused { c.accent } else { c.border },
+            border_color(self.invalid, focused, cx),
             window,
             cx,
         );

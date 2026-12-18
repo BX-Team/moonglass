@@ -1,9 +1,9 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, CursorStyle, Decorations, FontWeight, Hsla, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Render, RenderOnce, ResizeEdge, SharedString,
-    StatefulInteractiveElement as _, Styled as _, TitlebarOptions, Window, WindowControlArea,
-    WindowDecorations, WindowOptions, div, hsla, point, px,
+    IntoElement, MouseButton, ParentElement as _, Render, RenderOnce, ResizeEdge, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, TitlebarOptions, Window,
+    WindowControlArea, WindowDecorations, WindowOptions, div, hsla, point, px,
 };
 
 use std::rc::Rc;
@@ -186,11 +186,32 @@ fn control(
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement {
-    let (id, name, area) = match kind {
-        Control::Minimize => ("minimize", IconName::WindowMinimize, WindowControlArea::Min),
-        Control::Maximize => ("maximize", IconName::WindowMaximize, WindowControlArea::Max),
-        Control::Restore => ("restore", IconName::WindowRestore, WindowControlArea::Max),
-        Control::Close => ("close", IconName::WindowClose, WindowControlArea::Close),
+    let labels = crate::labels(cx);
+    let (id, name, area, label) = match kind {
+        Control::Minimize => (
+            "minimize",
+            IconName::WindowMinimize,
+            WindowControlArea::Min,
+            labels.minimize.clone(),
+        ),
+        Control::Maximize => (
+            "maximize",
+            IconName::WindowMaximize,
+            WindowControlArea::Max,
+            labels.maximize.clone(),
+        ),
+        Control::Restore => (
+            "restore",
+            IconName::WindowRestore,
+            WindowControlArea::Max,
+            labels.restore.clone(),
+        ),
+        Control::Close => (
+            "close",
+            IconName::WindowClose,
+            WindowControlArea::Close,
+            labels.close.clone(),
+        ),
     };
     let close = matches!(kind, Control::Close);
     let hover = motion::hover(SharedString::from(format!("control:{id}")), window, cx);
@@ -211,6 +232,8 @@ fn control(
     };
     hover
         .track(div().id(id))
+        .role(Role::Button)
+        .aria_label(label)
         .w(px(46.))
         .h_full()
         .flex()

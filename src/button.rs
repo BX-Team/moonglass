@@ -72,6 +72,8 @@ pub struct Button {
     children: Vec<AnyElement>,
     tooltip: Option<SharedString>,
     selected: bool,
+    /// Set by the popover this button opens, and only then.
+    open: Option<bool>,
     disabled: bool,
     loading: bool,
     on_click: Option<ClickHandler>,
@@ -91,6 +93,7 @@ impl Button {
             children: Vec::new(),
             tooltip: None,
             selected: false,
+            open: None,
             disabled: false,
             loading: false,
             on_click: None,
@@ -165,6 +168,15 @@ impl Selectable for Button {
     fn is_selected(&self) -> bool {
         self.selected
     }
+
+    fn open(mut self, open: bool) -> Self {
+        self.open = Some(open);
+        self
+    }
+
+    fn is_open(&self) -> bool {
+        self.open.unwrap_or(false)
+    }
 }
 
 impl Styled for Button {
@@ -187,20 +199,21 @@ impl RenderOnce for Button {
         let primary = matches!(self.variant, Variant::Primary | Variant::Danger);
         let disabled = self.disabled || self.loading;
         let enabled = !disabled;
+        let selected = self.selected || self.open == Some(true);
         let key = format!("button:{}", self.id);
         let hover = motion::hover(SharedString::from(format!("{key}:hover")), window, cx);
         let hovered = hover.on && enabled;
         let fg = match self.variant {
             Variant::Primary => c.on_accent,
             Variant::Danger => gpui::white(),
-            _ if self.selected || hovered => c.text,
+            _ if selected || hovered => c.text,
             Variant::Outline if !square => c.text,
             _ => c.muted,
         };
         let bg = match self.variant {
             Variant::Primary => c.accent,
             Variant::Danger => crate::theme::danger(),
-            _ if self.selected => c.sel,
+            _ if selected => c.sel,
             _ if hovered => c.row,
             _ => c.row.opacity(0.),
         };
@@ -232,7 +245,8 @@ impl RenderOnce for Button {
         hover
             .track(base)
             .disabled(disabled)
-            .selected(self.selected)
+            .selected(selected)
+            .when_some(self.open, |b, open| b.aria_expanded(open))
             .when_some(self.tooltip.clone().filter(|_| square), |b, t| {
                 b.accessibility_label(t)
             })
@@ -264,7 +278,7 @@ impl RenderOnce for Button {
             })
             .when(enabled, |b| {
                 b.cursor_pointer()
-                    .when(primary, |b| b.active(|s| s.opacity(0.8)))
+                    .active(|s| if primary { s.opacity(0.8) } else { s.bg(c.sel) })
             })
             .when(self.disabled, |b| b.opacity(0.5))
             .when(self.loading, |b| {

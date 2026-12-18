@@ -1,32 +1,38 @@
 # moonglass
 
-BX Team's design system for [gpui](https://github.com/zed-industries/zed) apps: theme, components and motion on `gpui-pre` (pinned with `=`) and `gpui-base`. It also re-exports the platform crates, so apps get `application`, `init` and `open_window` from here. Used by Riven and Nyx.
+BX Team's design system for [gpui](https://github.com/zed-industries/zed) apps: theme, window chrome, components and motion on `gpui` (pinned with `=`) and `gpui-base`. It also re-exports the platform crates, so apps get `application`, `init` and `open_window` from here. Used by Riven and Nyx.
 
 ## Architecture
 
 | Module | Responsibility |
 | ------ | -------------- |
-| `theme` | The `Palette` tokens, the built-in themes, `ActiveTheme`. |
-| `motion` | Enter, highlight and fade animations; honors reduced motion. |
-| `icon`, `assets` | `IconName` and the embedded SVGs in `assets/icons`. |
-| `chrome` | Title bar and window controls. |
-| `button`, `field`, `menu`, `context_menu`, `dialog`, `tabs`, `nav`, `chip`, `switch`, `section`, `toast`, `copy`, `code` | One component each. |
+| `src/style/` | `theme` (palettes, `radius`, `text`, elevation), `typography`, `motion`, `icon` and the embedded `assets`. |
+| `src/controls/` | What the user operates: buttons, fields, dropdowns, sliders, tabs, the code editor. |
+| `src/layout/` | Window chrome, navigation rows, setting sections, chips, scrollbars. |
+| `src/overlays/` | What floats above the window: dialogs, menus, popovers, toasts, tooltips. `host` keeps the open dialog and context menu of each window. |
+| `src/labels.rs` | `Labels`, the few words the components show on their own. |
+| `examples/gallery/` | Every component in every theme. |
 
-- Nothing app-specific: no routes, state or `rust_i18n`. Words the components show come from `Labels` (`set_labels`) or from the caller.
-- Colors only from `cx.theme().colors` and `theme::danger()`; no hex outside `theme.rs`.
-- Every icon in `assets/icons` has an `IconName` variant and an `icons!` entry.
-- Animations go through `motion`.
+- The groups are private; the public API is what `src/lib.rs` re-exports. Apps write `moonglass::Button`, never a group's path.
+- A new component gets a module in its group, a re-export in `lib.rs` and a place in the gallery; a new look or state of an existing one is shown there too.
+- Behavior (focus, keyboard, accessibility roles) comes from `gpui-base` where it has the component; moonglass adds the look.
+- Nothing app-specific: no routes, app state or `rust_i18n`.
+- Colors come from `cx.theme().colors`, corners and text sizes from `theme::radius` and `theme::text`; no hex outside `theme.rs`.
+- Animations go through `motion`, which honors reduced motion.
+- Popovers, dialogs and tooltips paint outside the view tree, so they set `ui_text(cx)` again.
+- Every icon in `assets/icons` has an `IconName` variant, a place in `IconName::ALL` and an `icons!` entry; the test only sees icons listed in `ALL`.
 
 ## Commands
 
 ```bash
-nix develop --command cargo check
+cargo run --example gallery              # every component
+cargo run --example gallery -- overlays  # open on one page
 cargo fmt
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 ```
 
-CI runs `cargo fmt --all --check`, clippy and the tests on Linux, Windows and macOS.
+`nix develop` gives the toolchain and the gpui system libraries. CI runs `cargo fmt --all --check`, clippy and the tests on Linux, Windows and macOS, so a `cfg`-gated branch must compile on all three.
 
 ## Working on Tasks
 
@@ -50,14 +56,15 @@ CI runs `cargo fmt --all --check`, clippy and the tests on Linux, Windows and ma
 
 - rustfmt is the source of truth — never hand-format against it.
 - Match the builder idiom of the component you are editing.
+- The crate is published: a change that breaks its public API needs a `!` in the commit title, and `README.md` has to keep matching the API.
 
 ### User-facing strings
 
-None of its own: English defaults in `Labels`, which apps replace with their translations.
+Words come from the caller. The few a component needs on its own are English defaults in `Labels`, which apps replace through `set_labels`.
 
 ### Testing
 
-Tests live next to the code in `#[cfg(test)]` modules. One test per real trap, not one per function.
+Tests live next to the code in `#[cfg(test)]` modules. Anything that needs a window uses `#[gpui::test]` and calls `crate::init` first. One test per real trap, not one per function.
 
 ## Bash Guidelines
 

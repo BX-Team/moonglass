@@ -1,0 +1,151 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish again (e.g. v1.0.0)
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    name: Resolve the release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      prerelease: ${{ steps.resolve.outputs.prerelease }}
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Check that the tag and the manifest agree
+        id: resolve
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$TAG' is not a v<semver> tag"
+            exit 1
+          fi
+          if ! grep -qx "version = \"$version\"" Cargo.toml; then
+            echo "::error::Cargo.toml at $TAG does not carry version $version; was it tagged off the release PR merge?"
+            exit 1
+          fi
+          prerelease=false
+          case "$version" in *-*) prerelease=true ;; esac
+          {
+            echo "tag=$TAG"
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Make sure the draft release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          PRERELEASE: ${{ steps.resolve.outputs.prerelease }}
+        run: |
+          # The bot opens the draft before it pushes the tag; this covers a tag pushed by hand.
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --prerelease="$PRERELEASE" --title "moonglass $VERSION" --notes ""
+          fi
+
+  crate:
+    name: Publish to crates.io
+    needs: [prepare]
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+
+      - name: Look for the version on crates.io
+        id: published
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          # A version can be uploaded only once, so running a release again has to skip it.
+          index="$(curl -fsS --retry 3 https://index.crates.io/mo/on/moonglass)"
+          if printf '%s\n' "$index" | grep -qF "\"vers\":\"$VERSION\""; then
+            echo "::notice::moonglass $VERSION is already on crates.io"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the Rust toolchain
+        if: steps.published.outputs.skip != 'true'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install the GUI system libraries
+        if: steps.published.outputs.skip != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig-dev libwayland-dev libxkbcommon-x11-dev \
+            libx11-xcb-dev libvulkan1
+
+      - name: Build the package
+        if: steps.published.outputs.skip != 'true'
+        run: cargo package --locked
+
+      - name: Get a crates.io token
+        if: steps.published.outputs.skip != 'true'
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - name: Publish the crate
+        if: steps.published.outputs.skip != 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked --no-verify
+
+  publish:
+    name: Publish the release
+    needs: [prepare, crate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body' > notes.md
+          if grep -qF '<!-- release:hold -->' notes.md; then
+            echo "::notice::$TAG is held as a draft by /release draft; publish it on GitHub once it is checked."
+          else
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --draft=false \
+              --prerelease="$PRERELEASE" \
+              --latest="$([ "$PRERELEASE" = true ] && echo false || echo true)"
+          fi
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"

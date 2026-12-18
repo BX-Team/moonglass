@@ -13,11 +13,11 @@ It is the look shared by [Riven](https://github.com/BX-Team/Riven) and [Nyx](htt
 
 ```toml
 [dependencies]
-moonglass = "0.4"
-gpui = { package = "gpui-pre", version = "=0.3.15" }
+moonglass = "1.0.0"
+gpui = "=0.3.0"
 ```
 
-gpui is published on crates.io as `gpui-pre` snapshots; keep the app's pin equal to moonglass's.
+moonglass pins the official gpui exactly; keep the app's pin equal to moonglass's.
 Naming the dependency `gpui` lets gpui's macros (`actions!`, derives) resolve. GPUI Base, the
 platform and the web backend are re-exported as `moonglass::base`, `moonglass::platform` and
 `moonglass::web`.
@@ -40,6 +40,16 @@ moonglass::application()
 ```
 
 An app with its own assets chains them: try its own source, then `moonglass::Assets`.
+
+## Versions
+
+moonglass follows semantic versioning for its own API: a breaking change to it is a major release.
+gpui is still 0.x and is part of what an app writes against, so a gpui upgrade that changes its API
+comes in a minor release, named in the notes. Depend on `~1.0` to get fixes only.
+
+Releases are cut by the BX Team bot: it keeps a `chore(release)` pull request with the next version
+and notes, and merging it tags the commit and publishes the crate. A breaking change is marked `!`
+in the commit title; a gpui upgrade is `feat(gpui):` without it.
 
 ## Developing next to an app
 

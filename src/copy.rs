@@ -5,7 +5,6 @@ use gpui::{App, ClipboardItem, Context, EntityId, Global, SharedString};
 
 use super::{Button, IconName};
 
-/// How long a copy button shows its check.
 pub const COPIED: Duration = Duration::from_secs(2);
 
 /// Copy buttons that copied a moment ago, by id, with the copy's serial.
@@ -17,7 +16,6 @@ struct Copies {
 
 impl Global for Copies {}
 
-/// Whether the copy button `id` copied a moment ago.
 pub fn copied(id: &str, cx: &App) -> bool {
     cx.try_global::<Copies>()
         .is_some_and(|c| c.marks.contains_key(id))

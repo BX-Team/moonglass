@@ -28,7 +28,6 @@ pub use gpui_platform as platform;
 #[cfg(target_family = "wasm")]
 pub use gpui_web as web;
 
-/// This crate's version, for an About page.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub use assets::Assets;
@@ -76,7 +75,7 @@ pub fn init(cx: &mut App) {
     cx.set_global(Labels::default());
 }
 
-/// Opens a window with GPUI Base's root around the view `build` returns, and gives back both.
+/// Opens a window with GPUI Base's root around the view `build` returns.
 /// Dropping the task before it finishes cancels the window.
 pub fn open_window<V: Render>(
     options: WindowOptions,
@@ -112,9 +111,7 @@ pub struct Labels {
     pub copy: SharedString,
     /// The tooltip of a notification's close button and the name of the window's.
     pub close: SharedString,
-    /// The name of the window's minimize button.
     pub minimize: SharedString,
-    /// The name of the window's maximize button.
     pub maximize: SharedString,
     /// The name of the maximize button while the window is maximized.
     pub restore: SharedString,
@@ -189,7 +186,7 @@ pub fn tooltip(text: SharedString) -> impl Fn(&mut Window, &mut App) -> AnyView 
     move |_, cx| cx.new(|_| Tip(text.clone())).into()
 }
 
-/// An avatar-like square with a few letters: instance tiles, account icons.
+/// An avatar-like square with a few letters.
 pub fn tile(text: SharedString, size: f32, radius: f32, cx: &App) -> gpui::Div {
     let c = cx.theme().colors;
     div()
@@ -225,7 +222,6 @@ pub fn scrollbar<H: ScrollbarHandle + Clone>(handle: &H) -> Div {
     scrollbar_overlay(handle, Scrollbar::vertical(handle), &[Axis::Vertical])
 }
 
-/// Vertical and horizontal scrollbars laid over a scrolling element.
 #[track_caller]
 pub fn scrollbars<H: ScrollbarHandle + Clone>(handle: &H) -> Div {
     scrollbar_overlay(

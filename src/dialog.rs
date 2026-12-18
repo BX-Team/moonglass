@@ -93,7 +93,6 @@ pub fn is_open(window: &Window, cx: &App) -> bool {
         .is_some_and(|d| !d.closing)
 }
 
-/// Closes the window's dialog, if it has one.
 pub fn close(window: &mut Window, cx: &mut App) {
     let overlays = overlay::of(window, cx);
     let closing = overlays.update(cx, |o, cx| {
@@ -132,7 +131,6 @@ pub(crate) struct OpenDialog {
     focus: FocusHandle,
     previous: Option<FocusHandle>,
     serial: u64,
-    /// Set while the dialog fades out.
     closing: bool,
 }
 

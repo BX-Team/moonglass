@@ -2,7 +2,6 @@ use gpui::{App, Div, Hsla, ParentElement as _, SharedString, Styled as _, div, p
 
 use crate::theme::{ActiveTheme as _, radius, text};
 
-/// What a chip or meter says about its value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Tone {
     #[default]
@@ -26,7 +25,6 @@ impl Tone {
     }
 }
 
-/// A small tinted label: a kind, a state, a count.
 pub fn chip(label: impl Into<SharedString>, tone: Tone, cx: &App) -> Div {
     let c = cx.theme().colors;
     let ink = tone.color(cx);

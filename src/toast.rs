@@ -102,7 +102,6 @@ impl Toast {
     }
 }
 
-/// A notification on screen.
 struct Shown {
     id: u64,
     toast: Toast,
@@ -123,7 +122,6 @@ struct Toasts {
 
 impl Global for Toasts {}
 
-/// Shows a notification that goes away by itself.
 pub fn show(kind: ToastKind, text: impl Into<SharedString>, cx: &mut App) {
     Toast::new(kind, text).show(cx);
 }
@@ -170,7 +168,6 @@ fn find(id: u64, cx: &mut App) -> Option<&mut Shown> {
         .find(|t| t.id == id)
 }
 
-/// Copies a notification's text and confirms it on its copy button.
 fn copy(id: u64, cx: &mut App) {
     let Some(shown) = find(id, cx) else {
         return;

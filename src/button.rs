@@ -18,7 +18,7 @@ pub enum ButtonSize {
     Sm,
     /// 38 px: buttons in popovers and dialogs.
     Md,
-    /// 44 px: Play.
+    /// 44 px: the main action of a screen.
     Lg,
 }
 
@@ -59,7 +59,6 @@ enum Variant {
 
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
-/// A button drawn the way the design draws them, on top of gpui-base's behavior.
 #[derive(IntoElement)]
 pub struct Button {
     id: ElementId,
@@ -105,7 +104,6 @@ impl Button {
         self
     }
 
-    /// A filled red button for actions that destroy something.
     pub fn danger(mut self) -> Self {
         self.variant = Variant::Danger;
         self

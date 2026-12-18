@@ -206,7 +206,7 @@ pub fn lex(text: &str, flavor: Flavor) -> Vec<(Range<usize>, Token)> {
     out
 }
 
-/// Highlights a config file by lexing it again on every edit; config files are small.
+/// Lexes the whole file again on every edit; config files are small.
 struct ConfigHighlighter {
     flavor: Flavor,
     tokens: Vec<(Range<usize>, Token)>,
@@ -269,7 +269,6 @@ pub fn factory() -> InputHighlighterFactory {
     })
 }
 
-/// Syntax colors taken from the theme's tokens.
 pub struct ThemeStyles {
     comment: Hsla,
     string: Hsla,
@@ -313,7 +312,6 @@ impl HighlightStyleResolver for ThemeStyles {
     }
 }
 
-/// An editor state for `text`, highlighted as `flavor`.
 pub fn editor(
     flavor: Flavor,
     text: impl Into<SharedString>,
@@ -332,7 +330,6 @@ pub fn editor(
     })
 }
 
-/// A monospace code editor painted from the theme.
 #[derive(IntoElement)]
 pub struct CodeEditor {
     state: Entity<EditorState>,

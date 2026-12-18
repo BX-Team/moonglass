@@ -24,11 +24,9 @@ struct Cursor {
 
 type Pick = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
-/// What an open menu needs to follow the pointer and the keyboard.
 #[derive(Clone)]
 struct Nav {
     cursor: Entity<Cursor>,
-    /// Which rows can be picked.
     enabled: Rc<[bool]>,
     pick: Pick,
 }
@@ -66,7 +64,7 @@ impl Nav {
                     cx.stop_propagation();
                 }
             })
-            // A search field inside takes these keys as its own actions, so they are caught before it.
+            // Captured, as a search field inside would take these keys as its own actions.
             .capture_action(move |_: &MoveUp, window, cx| {
                 up.go("up", window, cx);
                 cx.stop_propagation();
@@ -379,7 +377,6 @@ fn list_focus(id: &ElementId, window: &mut Window, cx: &mut App) -> FocusHandle 
 
 pub(crate) type OnAction = Rc<dyn Fn(&mut Window, &mut App)>;
 
-/// One line of an [`ActionMenu`].
 #[derive(Clone)]
 pub enum MenuEntry {
     Caption(SharedString),

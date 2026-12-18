@@ -58,7 +58,6 @@ impl Popover {
         self
     }
 
-    /// The gap between the trigger and the card.
     pub fn offset(mut self, offset: Pixels) -> Self {
         self.base = self.base.offset(offset);
         self

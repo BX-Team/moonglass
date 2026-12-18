@@ -4,7 +4,6 @@ use std::time::{Duration, Instant};
 use gpui::{App, BoxShadow, Global, Hsla, Rgba, SharedString, Window, WindowAppearance, hsla, rgb};
 use gpui_base::{Interpolate, box_shadow};
 
-/// The colors every theme defines.
 #[derive(Debug, Clone, Copy)]
 pub struct Palette {
     pub bg: Hsla,
@@ -156,7 +155,6 @@ fn find<'a>(list: &'a [Spec], id: &str) -> &'a Spec {
     list.iter().find(|s| s.id == id).unwrap_or(&list[0])
 }
 
-/// The active colors and fonts.
 pub struct Theme {
     pub colors: Palette,
     pub font: SharedString,
@@ -178,7 +176,6 @@ pub enum Elevation {
 }
 
 impl Theme {
-    /// The shadow under a floating surface.
     pub fn shadow(&self, elevation: Elevation) -> Vec<BoxShadow> {
         let (y, blur, alpha) = match elevation {
             Elevation::Toast => (8., 24., 0.25),
@@ -191,7 +188,6 @@ impl Theme {
     }
 }
 
-/// Corner radii, from check boxes to dialogs.
 pub mod radius {
     use gpui::{Pixels, px};
 
@@ -218,7 +214,6 @@ pub mod text {
     pub const HEADING: Pixels = px(15.);
 }
 
-/// A switch between two palettes in progress.
 struct Fade {
     from: Palette,
     to: Palette,
@@ -374,8 +369,8 @@ pub fn tick(window: &mut Window, cx: &mut App) {
         theme.fade = None;
     }
     sync_base(&colors, dark, cx);
-    // A refresh during drawing is ignored, and an animation frame alone keeps cached screens in
-    // the old colors: ask for a full redraw from the next frame instead.
+    // A refresh while drawing is ignored, and an animation frame alone leaves cached views
+    // in the old colors, so the next frame asks for a full redraw.
     window.on_next_frame(|window, _| window.refresh());
 }
 

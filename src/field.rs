@@ -134,7 +134,7 @@ impl RenderOnce for TextField {
     }
 }
 
-/// A bordered multi-line field that grows with its text, for commands and JVM arguments.
+/// A bordered multi-line monospace field that grows with its text.
 #[derive(IntoElement)]
 pub struct TextArea {
     state: Entity<TextareaState>,

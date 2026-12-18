@@ -40,7 +40,7 @@ impl RenderOnce for Section {
     }
 }
 
-/// A launcher setting: a title, an optional explanation, and its control on the right.
+/// A setting: a title, an optional explanation, and its control on the right.
 pub fn setting_row(
     title: impl Into<SharedString>,
     hint: Option<SharedString>,
@@ -108,7 +108,7 @@ pub fn setting_block(
         .child(control)
 }
 
-/// The small monospace heading over a list: "INSTANCES", "SETTINGS".
+/// The small monospace heading over a list.
 pub fn caption(text: impl Into<SharedString>, cx: &App) -> Div {
     let theme = cx.theme();
     div()

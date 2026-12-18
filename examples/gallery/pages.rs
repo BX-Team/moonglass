@@ -26,7 +26,6 @@ path = "/var/cache/moonglass"
 size = 512
 "#;
 
-/// A titled group of examples laid out in a wrapping row.
 fn group(title: &str, children: Vec<AnyElement>, cx: &mut Context<Gallery>) -> AnyElement {
     v_flex()
         .gap(px(6.))

@@ -30,7 +30,6 @@ pub fn open(position: Point<Pixels>, entries: Vec<MenuEntry>, window: &mut Windo
     });
 }
 
-/// Closes the window's context menu, if it has one.
 pub fn close(window: &mut Window, cx: &mut App) {
     let menu = overlay::of(window, cx).update(cx, |o, cx| {
         cx.notify();

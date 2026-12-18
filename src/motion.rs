@@ -10,9 +10,7 @@ use gpui_base::{Interpolate, Presence, PresencePhase, Transition, transition};
 
 use crate::theme;
 
-/// How long hover and selection colors take to settle.
 const FAST: Duration = Duration::from_millis(140);
-/// How long a highlight takes to glide to another item.
 const GLIDE: Duration = Duration::from_millis(240);
 const ENTER: Duration = Duration::from_millis(240);
 pub const EXIT: Duration = Duration::from_millis(140);
@@ -148,7 +146,7 @@ pub fn cascade(since: Option<Instant>, ix: usize, window: &mut Window, cx: &App)
     ease_out_quint()(t)
 }
 
-/// A loading indicator: an arc that turns while motion is allowed, without rendering its view again.
+/// A turning arc that doesn't render its view again.
 pub fn spinner(icon: Svg, cx: &App) -> AnyElement {
     if cx.reduce_motion() {
         return icon.into_any_element();

@@ -1,4 +1,4 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -7,6 +7,7 @@ use gpui::{
     TimedTransformation, Transformation, Window, div, ease_out_quint, percentage, px,
 };
 use gpui_base::{Interpolate, Presence, PresencePhase, Transition, transition};
+use web_time::Instant;
 
 use crate::theme;
 

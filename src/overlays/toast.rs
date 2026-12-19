@@ -1,5 +1,5 @@
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -7,6 +7,7 @@ use gpui::{
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
     Window, div, px, relative,
 };
+use web_time::Instant;
 
 use crate::theme::{ActiveTheme as _, Elevation, radius};
 use crate::{Button, ButtonSize, IconName, UiText as _, h_flex, icon, motion, v_flex};

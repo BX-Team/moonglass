@@ -1,8 +1,9 @@
 use gpui_base::{ScrollbarMode, ScrollbarStyles, ScrollbarTheme, ThemeAppearance};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gpui::{App, BoxShadow, Global, Hsla, Rgba, SharedString, Window, WindowAppearance, hsla, rgb};
 use gpui_base::{Interpolate, box_shadow};
+use web_time::Instant;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Palette {

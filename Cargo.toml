@@ -16,6 +16,7 @@ include = ["src/**", "assets/**", "examples/**", "README.md", "LICENSE"]
 gpui = "=0.3.0"
 gpui-base = "1.0.0"
 tracing = "0.1"
+web-time = "1"
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
 gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }

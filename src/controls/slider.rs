@@ -106,16 +106,28 @@ impl RenderOnce for Slider {
         let state = self.state.read(cx);
         let filled = state.percentage();
         let range = state.value().is_range();
+        let start = motion::glide(("slider-start", id), filled.start, window, cx);
+        let end = motion::glide(("slider-end", id), filled.end, window, cx);
+        let corner = radius::MD - px(1.);
         let fill = div()
             .absolute()
-            .left(relative(filled.start))
+            .left(relative(start))
             .top_0()
             .bottom_0()
-            .w(relative(filled.end - filled.start))
+            .w(relative(end - start))
             .bg(c.accent.opacity(0.22))
             .border_color(c.accent)
             .border_r_2()
-            .when(range, |d| d.border_l_2());
+            .when(start <= 0., |d| d.rounded_l(corner))
+            .when(end >= 1., |d| d.rounded_r(corner))
+            .when(range, |d| d.border_l_2())
+            // A line at the very start is too thin to be rounded, so it is the left edge of a wider box.
+            .when(end <= 0., |d| {
+                d.w(corner * 2.)
+                    .bg(gpui::transparent_black())
+                    .border_r_0()
+                    .border_l_2()
+            });
         let bar = SliderIndicator::new(&self.state)
             .relative()
             .size_full()

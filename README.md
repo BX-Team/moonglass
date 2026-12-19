@@ -41,7 +41,7 @@ cargo run --example gallery -- icons
 
 ```toml
 [dependencies]
-moonglass = "1.0.0"
+moonglass = "1.0.1"
 gpui = "=0.3.0"
 ```
 

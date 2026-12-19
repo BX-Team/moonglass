@@ -1,6 +1,6 @@
 [package]
 name = "moonglass"
-version = "1.0.0"
+version = "1.0.1"
 description = "BX Team's design system for gpui: themes, window chrome and components on gpui and GPUI Base"
 authors = ["BX Team"]
 edition = "2024"
